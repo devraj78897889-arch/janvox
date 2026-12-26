@@ -1,3 +1,2 @@
 User-agent: *
 Allow: /
-Sitemap: https://janvox.org/sitemap.xml
