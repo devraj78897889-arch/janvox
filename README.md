@@ -39,7 +39,7 @@ Enable Email authentication in Supabase. Configure the site's production URL and
 The project can be deployed as a static Vite site (for example, Cloudflare Pages):
 - Build command: `npm run build`
 - Output directory: `dist`
-- Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+- Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
 
 The website is not live merely because the source code is on GitHub. A Supabase project, environment variables, and hosting deployment are still required.
 
