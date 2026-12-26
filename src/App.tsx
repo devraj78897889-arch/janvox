@@ -24,9 +24,9 @@ export default function App(){
   if(!supabase)return;
   const [a,b,c,d]=await Promise.all([
    supabase.from('topics').select('*').order('created_at'),
-   supabase.from('contributions').select('*').order('created_at',{ascending:false}),
-   supabase.from('topic_votes').select('*'),
-   supabase.from('contribution_votes').select('*')
+   supabase.from('contributions').select('id,topic_id,body,created_at').order('created_at',{ascending:false}),
+   supabase.from('topic_votes').select('id,topic_id,choice,reason,created_at'),
+   supabase.from('contribution_votes').select('id,contribution_id,choice,reason,created_at')
   ]);
   if(!a.error)setTopics(a.data||[]); if(!b.error)setContributions(b.data||[]); if(!c.error)setTopicVotes(c.data||[]); if(!d.error)setContributionVotes(d.data||[]);
  };
