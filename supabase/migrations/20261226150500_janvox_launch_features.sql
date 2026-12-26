@@ -222,3 +222,18 @@ create trigger janvox_moderate_fact_check_submissions before insert on public.fa
 revoke all on function public.janvox_create_profile() from public,anon,authenticated;
 revoke all on function public.janvox_moderate_submission() from public,anon,authenticated;
 revoke all on function public.janvox_track_marketing_consent() from public,anon,authenticated;
+
+-- Backfill profiles and moderation records if this migration is run on an existing project.
+insert into public.user_profiles(user_id) select id from auth.users on conflict(user_id) do nothing;
+insert into public.user_moderation(user_id) select id from auth.users on conflict(user_id) do nothing;
+
+-- First reviewed public example: scope is limited to Lok Sabha and State Assembly elections.
+insert into public.fact_checks (claim,summary,verdict,methodology,sources,checked_at)
+select
+ 'For Lok Sabha and State Legislative Assembly elections, does NOTA getting more votes than every candidate automatically trigger a fresh election?',
+ 'No. The Election Commission of India’s consolidated instructions dated 7 July 2023 state that, in elections to the House of the People and State Legislative Assemblies, the candidate who secures the largest number of votes among the contesting candidates is declared elected even if NOTA receives more votes than any candidate. This check is limited to those election types; local-body election rules may differ by state.',
+ 'verified',
+ 'We checked the Election Commission of India’s consolidated NOTA instructions dated 7 July 2023, including the section for Lok Sabha and State Legislative Assembly elections. This finding should not be extended to municipal or panchayat elections without checking the applicable state law and current election rules.',
+ '[{"label":"Election Commission of India — Consolidated NOTA instructions, 7 July 2023","publisher":"Election Commission of India","url":"https://www.eci.gov.in/eci-backend/public/api/download?url=LMAhAK6sOPBp%2FNFF0iRfXbEB1EVSLT41NNLRjYNJJP1KivrUxbfqkDatmHy12e%2FzVx8fLfn2ReU7TfrqYobgIqxdg0HyW8WMVvPohNHrZa%2Bj25F1o8Evs67ag7KTXOND2K78nhBBo2ZnG%2Bz05%2FlnpGlnpT8ySBxzxla4KZQlM8J3d28fva%2B9%2FZ4GHLPHPZ1krvga63cWNAc3Z2VniWEzavUV0KD1HmbKEPUrQGv9sWP3CGt4KTDYAawHmWRahxo2#page=3"}]'::jsonb,
+ now()
+where not exists(select 1 from public.fact_checks where claim like 'For Lok Sabha and State Legislative Assembly elections%');
