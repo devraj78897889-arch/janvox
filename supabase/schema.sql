@@ -74,3 +74,16 @@ insert into public.topics(slug,title_en,title_hi,description_en,description_hi) 
 ('candidate-standards','What should qualify someone to represent the public?','जनता का प्रतिनिधित्व करने के लिए उम्मीदवार में क्या योग्यताएँ होनी चाहिए?','Discuss capability, integrity, transparency and public responsibility. Education alone is not competence; do not restrict voting rights by literacy or wealth.','क्षमता, ईमानदारी, पारदर्शिता और सार्वजनिक जिम्मेदारी पर चर्चा करें। केवल शिक्षा ही योग्यता नहीं है; साक्षरता या संपत्ति के आधार पर मतदान का अधिकार सीमित न करें।'),
 ('promise-accountability','How should elected leaders be held accountable for unfulfilled promises?','चुनावी वादे पूरे न होने पर नेताओं की जवाबदेही कैसे तय हो?','Distinguish deliberate deception from genuine inability caused by constraints. Suggest fair, measurable accountability.','जानबूझकर धोखा देने और वास्तविक बाधाओं के कारण वादा पूरा न कर पाने में फर्क करें। निष्पक्ष और मापने योग्य जवाबदेही सुझाएँ।')
 on conflict(slug) do nothing;
+
+-- Helpful indexes for discussion and reason lookups.
+create index if not exists contributions_topic_created_idx on public.contributions(topic_id, created_at desc);
+create index if not exists topic_votes_topic_idx on public.topic_votes(topic_id);
+create index if not exists contribution_votes_contribution_idx on public.contribution_votes(contribution_id);
+create index if not exists reports_contribution_idx on public.reports(contribution_id);
+
+-- Explicit client-role grants; row-level security remains the access boundary.
+grant usage on schema public to anon, authenticated;
+grant select on public.topics, public.contributions, public.topic_votes, public.contribution_votes to anon, authenticated;
+grant insert, delete on public.contributions to authenticated;
+grant insert, update on public.topic_votes, public.contribution_votes to authenticated;
+grant insert on public.reports to authenticated;
