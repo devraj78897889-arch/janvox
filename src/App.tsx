@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
 import FactChecks from './FactChecks';
+import ModerationCenter from './ModerationCenter';
 import { ArrowDown, ArrowUp, CheckCircle2, ChevronDown, Globe2, HeartHandshake, LogIn, LogOut, MessageCircle, ShieldAlert, Sparkles, Vote, X } from 'lucide-react';
 
 type Topic={id:string;slug:string;title_en:string;title_hi:string;description_en:string;description_hi:string};
@@ -54,6 +55,7 @@ export default function App(){
   {user&&strikeCount>0&&!suspended&&<div className="moderation-note">{lang==='en'?`Community reminder: ${strikeCount} of 3 warnings recorded. Further abusive submissions may suspend participation.`:`समुदाय सूचना: ${strikeCount}/3 चेतावनियाँ दर्ज हैं। आगे अपमानजनक पोस्ट करने पर भागीदारी suspend हो सकती है।`}</div>}
   {user&&suspended&&<section className="suspended-panel"><h3>{lang==='en'?'Participation suspended':'भागीदारी suspend है'}</h3><p>{lang==='en'?'Your account has reached three moderation strikes. You can still read public discussions, but posting and voting are disabled while the case is reviewed.':'आपके खाते पर तीन moderation strikes हो चुके हैं। समीक्षा के दौरान आप सार्वजनिक चर्चा पढ़ सकते हैं, लेकिन पोस्ट और वोट नहीं कर सकते।'}</p><textarea value={appealText} onChange={e=>setAppealText(e.target.value)} minLength={20} maxLength={2000} placeholder={lang==='en'?'Explain why you believe this decision should be reviewed…':'बताएँ कि इस फैसले की दोबारा समीक्षा क्यों होनी चाहिए…'}/><button className="primary small" onClick={submitAppeal} disabled={appealText.trim().length<20}>{lang==='en'?'Submit appeal':'अपील भेजें'}</button></section>}
   <FactChecks userId={user?.id||null} lang={lang}/>
+  <ModerationCenter userId={user?.id||null} lang={lang}/>
   <section className="discussion-section" id="discussions"><div className="section-heading"><div><div className="eyebrow dark">THE PUBLIC SQUARE</div><h2>{t.topics}<span>.</span></h2><p>{lang==='en'?'Three starting questions. Add a perspective, challenge an idea, and explain your reasoning.':'तीन शुरुआती सवाल। अपनी बात रखें, विचार को चुनौती दें और अपना तर्क समझाएँ।'}</p></div><div className="live-label"><span className="pulse"/> {t.all}</div></div>
   {configured&&topics.length===0?<div className="empty-state">{t.loading}</div>:null}
   {!configured&&<div className="empty-state">{t.configDetail}</div>}
