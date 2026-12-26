@@ -4,6 +4,7 @@ import { ExternalLink, FileSearch, Send } from 'lucide-react';
 
 type Source = { label?: string; publisher?: string; url: string };
 type FactCheck = { id: string; claim: string; summary: string; verdict: string; methodology: string; sources: Source[]; checked_at: string };
+type Submission = { id:string; claim:string; context:string; source_url:string|null; created_at:string; status:string };
 
 const labels: Record<string, {en:string;hi:string}> = {
   verified:{en:'Verified',hi:'सत्यापित'}, false:{en:'False',hi:'गलत'},
@@ -19,13 +20,30 @@ export default function FactChecks({ userId, lang }: { userId: string | null; la
   const [sourceUrl,setSourceUrl] = useState('');
   const [status,setStatus] = useState('');
   const [busy,setBusy] = useState(false);
+  const [reviewer,setReviewer] = useState(false);
+  const [pending,setPending] = useState<Submission[]>([]);
+  const [selectedId,setSelectedId] = useState('');
+  const [reviewVerdict,setReviewVerdict] = useState('verified');
+  const [reviewSummary,setReviewSummary] = useState('');
+  const [reviewMethod,setReviewMethod] = useState('');
+  const [reviewUrl,setReviewUrl] = useState('');
+  const [reviewSourceLabel,setReviewSourceLabel] = useState('');
 
   const load = async () => {
     if (!supabase) return;
     const {data,error} = await supabase.from('fact_checks').select('*').order('checked_at',{ascending:false}).limit(30);
     if (!error) setItems((data || []) as FactCheck[]);
+    if (userId) {
+      const role = await supabase.from('fact_check_reviewers').select('user_id').eq('user_id',userId).maybeSingle();
+      const isReviewer = !!role.data;
+      setReviewer(isReviewer);
+      if (isReviewer) {
+        const queue = await supabase.from('fact_check_submissions').select('id,claim,context,source_url,created_at,status').in('status',['pending','in_review']).order('created_at',{ascending:true});
+        if (!queue.error) setPending((queue.data || []) as Submission[]);
+      } else setPending([]);
+    } else { setReviewer(false); setPending([]); }
   };
-  useEffect(()=>{ void load(); },[]);
+  useEffect(()=>{ void load(); },[userId]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +55,23 @@ export default function FactChecks({ userId, lang }: { userId: string | null; la
     setBusy(false);
     if (error) setStatus(error.message);
     else { setClaim(''); setContext(''); setSourceUrl(''); setStatus(hi?'दावा समीक्षा के लिए भेज दिया गया है।':'Claim submitted for editorial review.'); }
+  };
+
+  const selected = pending.find(x=>x.id===selectedId);
+  const publishSelected = async () => {
+    if (!supabase || !selected) return;
+    if (reviewSummary.trim().length<20 || reviewMethod.trim().length<20 || !/^https:\/\//i.test(reviewUrl.trim())) { setStatus(hi?'प्रकाशित करने के लिए सारांश, जाँच का तरीका और https स्रोत ज़रूरी हैं।':'A summary, methodology and https source are required to publish.'); return; }
+    setBusy(true);
+    const created = await supabase.from('fact_checks').insert({claim:selected.claim,summary:reviewSummary.trim(),verdict:reviewVerdict,methodology:reviewMethod.trim(),sources:[{label:reviewSourceLabel.trim()||'Primary source',url:reviewUrl.trim()}],checked_at:new Date().toISOString()}).select('id').maybeSingle();
+    if (created.error) { setStatus(created.error.message); setBusy(false); return; }
+    const updated = await supabase.from('fact_check_submissions').update({status:'published'}).eq('id',selected.id);
+    setBusy(false);
+    if (updated.error) setStatus(updated.error.message); else { setStatus(hi?'Fact-check प्रकाशित हो गया।':'Fact-check published.'); setSelectedId(''); setReviewSummary(''); setReviewMethod(''); setReviewUrl(''); await load(); }
+  };
+  const declineSelected = async () => {
+    if (!supabase || !selected) return;
+    setBusy(true); const {error}=await supabase.from('fact_check_submissions').update({status:'declined'}).eq('id',selected.id); setBusy(false);
+    setStatus(error?error.message:(hi?'अनुरोध बंद कर दिया गया।':'Request marked as declined.')); if(!error){setSelectedId('');await load();}
   };
 
   return <section className="factcheck-section" id="fact-checks">
@@ -64,6 +99,7 @@ export default function FactChecks({ userId, lang }: { userId: string | null; la
         <details><summary>{hi?'जाँच का तरीका और स्रोत':'Methodology & sources'}</summary><p>{item.methodology}</p><ul>{(item.sources||[]).map((s,i)=><li key={i}><a href={s.url} target="_blank" rel="noreferrer">{s.label || s.publisher || s.url}<ExternalLink size={12}/></a></li>)}</ul></details>
       </article>)}
     </div>
+    {reviewer && <section className="reviewer-tools"><div><b>{hi?'संपादकीय समीक्षा कतार':'Editorial review queue'}</b><p>{hi?'प्रकाशित करने से पहले मूल स्रोत जाँचें।':'Check original sources before publishing a verdict.'}</p></div>{pending.length===0?<p>{hi?'कोई लंबित दावा नहीं।':'No pending claims.'}</p>:<><div className="review-queue">{pending.map(x=><button type="button" key={x.id} className={selectedId===x.id?'selected':''} onClick={()=>{setSelectedId(x.id);setReviewUrl(x.source_url||'');setReviewSummary('');setReviewMethod('');}}>{x.claim}<small>{new Date(x.created_at).toLocaleDateString()}</small></button>)}</div>{selected&&<div className="review-editor"><h4>{selected.claim}</h4>{selected.context&&<p>{selected.context}</p>}<label>Verdict</label><select value={reviewVerdict} onChange={e=>setReviewVerdict(e.target.value)}><option value="verified">Verified</option><option value="false">False</option><option value="misleading">Misleading</option><option value="unverified">Unverified</option><option value="not_enough_evidence">Not enough evidence</option></select><label>Evidence summary</label><textarea value={reviewSummary} onChange={e=>setReviewSummary(e.target.value)} maxLength={4000}/><label>Methodology and limitations</label><textarea value={reviewMethod} onChange={e=>setReviewMethod(e.target.value)} maxLength={4000}/><label>Source title</label><input value={reviewSourceLabel} onChange={e=>setReviewSourceLabel(e.target.value)}/><label>Primary source URL (https)</label><input type="url" value={reviewUrl} onChange={e=>setReviewUrl(e.target.value)}/><div className="review-actions"><button type="button" className="primary small" disabled={busy} onClick={publishSelected}>{hi?'जाँच प्रकाशित करें':'Publish fact-check'}</button><button type="button" className="outline small" disabled={busy} onClick={declineSelected}>{hi?'अस्वीकार':'Decline request'}</button></div></div>}</>}</section>}
     <form className="factcheck-submit" onSubmit={submit}>
       <h3>{hi?'किसी दावे की जाँच का अनुरोध करें':'Request a fact-check'}</h3>
       <p>{hi?'सार्वजनिक दावा लिखें। संभव हो तो मूल स्रोत भी दें। हर अनुरोध प्रकाशित होगा, इसकी गारंटी नहीं है।':'Submit a public claim and, if possible, its original source. Submission does not guarantee publication.'}</p>
