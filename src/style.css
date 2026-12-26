@@ -75,3 +75,15 @@
 .review-editor textarea,.review-editor input,.review-editor select{width:100%;border:1px solid #dfe4ec;border-radius:7px;padding:11px;background:#fff;color:#293650;font:13px 'DM Sans',sans-serif}
 .review-editor textarea{min-height:80px;resize:vertical}
 .review-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+
+.moderation-center{max-width:1180px;margin:28px auto 70px;padding:24px;border:1px solid #e2e6ed;border-radius:12px;background:#f7f8fa}
+.moderation-center h3{font:800 23px Manrope,sans-serif;color:#26324b;margin:10px 0}
+.moderation-center h4{font:700 14px Manrope,sans-serif;color:#39465e;margin:24px 0 10px}
+.moderation-center>p{font-size:12px;line-height:1.6;color:#69748a}
+.moderation-center>small{font-size:12px;color:#7c8798}
+.moderation-item{padding:16px;margin:10px 0;background:#fff;border:1px solid #e5e8ee;border-radius:9px}
+.moderation-item>b{font-size:13px;line-height:1.6;color:#293650}
+.moderation-item p{font-size:12px;line-height:1.6;color:#667188}
+.moderation-item small{font-size:10px;color:#8490a2;overflow-wrap:anywhere}
+.moderation-item>div{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:760px){.moderation-center{margin:20px 16px 45px;padding:18px}}
